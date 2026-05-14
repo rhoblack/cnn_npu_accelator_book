@@ -69,16 +69,22 @@ module axis_cnn_wrapper #(
     logic core_in_valid;
     logic core_in_last;
     logic [TDATA_W-1:0] core_in_data;
+    logic output_ready;
+    logic core_beat_fire;
+
+    assign output_ready = !m_axis_tvalid || m_axis_tready;
+    assign core_beat_fire = core_in_valid && output_ready;
+
     always_ff @(posedge aclk) begin
         if (!aresetn) begin
             in_rd_ptr    <= '0;
             core_in_valid <= 1'b0;
-        end else if (!in_fifo_empty && cnn_busy) begin
+        end else if (!in_fifo_empty && cnn_busy && output_ready) begin
             core_in_data  <= in_fifo_data[in_rd_ptr[$clog2(FIFO_DEPTH)-1:0]];
             core_in_last  <= in_fifo_last[in_rd_ptr[$clog2(FIFO_DEPTH)-1:0]];
             core_in_valid <= 1'b1;
             in_rd_ptr     <= in_rd_ptr + 1;
-        end else begin
+        end else if (output_ready) begin
             core_in_valid <= 1'b0;
         end
     end
@@ -112,10 +118,10 @@ module axis_cnn_wrapper #(
                     end
                 end
                 S_BUSY: begin
-                    if (core_in_valid && core_in_last) begin
+                    if (core_beat_fire && core_in_last) begin
                         state    <= S_DONE;
                         cnn_done <= 1'b1;
-                    end else if (core_in_valid) begin
+                    end else if (core_beat_fire) begin
                         beat_cnt <= beat_cnt + 1;
                     end
                 end
@@ -142,13 +148,13 @@ module axis_cnn_wrapper #(
             m_axis_tdata  <= '0;
             out_beat_cnt  <= '0;
         end else begin
-            if (core_in_valid && m_axis_tready) begin
+            if (core_beat_fire) begin
                 m_axis_tvalid <= 1'b1;
                 m_axis_tdata  <= core_in_data; // loopback
                 out_beat_cnt  <= out_beat_cnt + 1;
                 m_axis_tlast  <= (out_beat_cnt == OUT_BEATS - 1);
                 if (out_beat_cnt == OUT_BEATS - 1) out_beat_cnt <= '0;
-            end else if (!core_in_valid) begin
+            end else if (m_axis_tready) begin
                 m_axis_tvalid <= 1'b0;
                 m_axis_tlast  <= 1'b0;
             end

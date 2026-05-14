@@ -47,7 +47,7 @@ bool fb_check_addr_valid(uint32_t addr, const char *label)
     }
 
     /* ---- 2. 프레임 끝 주소 DDR 범위 확인 ----
-     * 64-bit 연산: 32-bit addr + FB_FRAME_BYTES가 0x1FFF_FFFF 초과 가능 */
+     * 64-bit 연산: 32-bit addr + FB_FRAME_BYTES가 0x3FFF_FFFF 초과 가능 */
     {
         uint64_t frame_end = (uint64_t)addr + (uint64_t)FB_FRAME_BYTES - 1ULL;
         if (frame_end > (uint64_t)DDR_END_ADDR) {

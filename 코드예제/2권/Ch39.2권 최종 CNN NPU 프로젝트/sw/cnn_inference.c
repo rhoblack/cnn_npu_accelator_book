@@ -156,11 +156,11 @@ static int run_inference(int digit_idx) {
     cnn_configure(&g_cnn_cfg);
 
     // -------------------------------------------------------------------------
-    // Phase 4: DMA MM2S 전송 시작 (DDR → CNN AXI Stream)
+    // Phase 4: DMA S2MM 수신을 먼저 준비 (CNN AXI Stream → DDR)
     // -------------------------------------------------------------------------
-    int ret = dma_send(INPUT_DDR_ADDR, INPUT_SIZE_BYTES);
+    int ret = dma_recv(OUTPUT_DDR_ADDR, OUTPUT_SIZE_BYTES);
     if (ret != XST_SUCCESS) {
-        xil_printf("[ERROR] DMA MM2S send failed.\r\n");
+        xil_printf("[ERROR] DMA S2MM recv failed.\r\n");
         return -1;
     }
 
@@ -174,17 +174,20 @@ static int run_inference(int digit_idx) {
     }
 
     // -------------------------------------------------------------------------
-    // Phase 6: DMA S2MM 수신 시작 (CNN AXI Stream → DDR)
+    // Phase 6: DMA MM2S 전송 시작 (DDR → CNN AXI Stream)
     // -------------------------------------------------------------------------
-    ret = dma_recv(OUTPUT_DDR_ADDR, OUTPUT_SIZE_BYTES);
+    ret = dma_send(INPUT_DDR_ADDR, INPUT_SIZE_BYTES);
     if (ret != XST_SUCCESS) {
-        xil_printf("[ERROR] DMA S2MM recv failed.\r\n");
+        xil_printf("[ERROR] DMA MM2S send failed.\r\n");
         return -1;
     }
 
     // -------------------------------------------------------------------------
-    // Phase 7: CNN 완료 대기 (DMA S2MM 완료 = CNN 완료)
+    // Phase 7: DMA/CNN 완료 대기
     // -------------------------------------------------------------------------
+    while (XAxiDma_Busy(&g_dma, XAXIDMA_DMA_TO_DEVICE)) {
+        // 폴링 대기
+    }
     while (XAxiDma_Busy(&g_dma, XAXIDMA_DEVICE_TO_DMA)) {
         // 폴링 대기
     }
@@ -269,8 +272,7 @@ static int dma_send(u32 src_addr, u32 len_bytes) {
         xil_printf("[DMA] MM2S transfer failed: %d\r\n", ret);
         return ret;
     }
-    // MM2S 완료 대기
-    while (XAxiDma_Busy(&g_dma, XAXIDMA_DMA_TO_DEVICE)) {}
+    // 완료 대기는 호출자가 S2MM과 함께 처리한다.
     return XST_SUCCESS;
 }
 

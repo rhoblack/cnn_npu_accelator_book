@@ -62,19 +62,19 @@ module axi4lite_slave #(
     // 레지스터 주소 정의 (오프셋, 바이트 단위)
     // =========================================================
     localparam ADDR_CTRL        = 7'h00;
-    localparam ADDR_INPUT_ADDR  = 7'h04;
-    localparam ADDR_WEIGHT_ADDR = 7'h08;
-    localparam ADDR_OUTPUT_ADDR = 7'h0C;
-    localparam ADDR_STATUS      = 7'h10;
+    localparam ADDR_STATUS      = 7'h04;
+    localparam ADDR_INPUT_ADDR  = 7'h08;
+    localparam ADDR_WEIGHT_ADDR = 7'h0C;
+    localparam ADDR_OUTPUT_ADDR = 7'h10;
     localparam ADDR_SIZE        = 7'h14;
     localparam ADDR_CONFIG      = 7'h18;
     // =========================================================
     // 내부 레지스터
     // =========================================================
     logic [DATA_W-1:0] reg_ctrl;         // 0x00
-    logic [DATA_W-1:0] reg_input_addr;   // 0x04
-    logic [DATA_W-1:0] reg_weight_addr;  // 0x08
-    logic [DATA_W-1:0] reg_output_addr;  // 0x0C
+    logic [DATA_W-1:0] reg_input_addr;   // 0x08
+    logic [DATA_W-1:0] reg_weight_addr;  // 0x0C
+    logic [DATA_W-1:0] reg_output_addr;  // 0x10
     // reg_status는 읽기 전용 — cnn_done/busy/error에서 생성
     logic [DATA_W-1:0] reg_size;         // 0x14
     logic [DATA_W-1:0] reg_config;       // 0x18
@@ -206,7 +206,7 @@ module axi4lite_slave #(
     // R 채널: Read Data 생성
     // =========================================================
     logic [DATA_W-1:0] reg_status_r;
-    assign reg_status_r = {29'b0, cnn_error, cnn_busy, cnn_done};
+    assign reg_status_r = {29'b0, cnn_error, cnn_done, cnn_busy};
     always_ff @(posedge s_axi_aclk) begin
         if (!s_axi_aresetn) begin
             s_axi_rvalid <= 1'b0;

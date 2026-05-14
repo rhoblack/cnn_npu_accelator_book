@@ -41,8 +41,8 @@ python zybo_resource_calc.py
   640×480:   프레임 1개 =  450.0 KB  → 가능
 
 [DDR3L 대역폭]
-  이론 최대 (MB/s): 42,640 MB/s
-  실효치 (MB/s):    29,848 MB/s
+  이론 최대 (MB/s): 4,264 MB/s
+  실효치 (MB/s):    2,985 MB/s
 
 [MAC 연산 성능 (PL @ 150 MHz)]
   클럭당 최대 MAC:  220 개

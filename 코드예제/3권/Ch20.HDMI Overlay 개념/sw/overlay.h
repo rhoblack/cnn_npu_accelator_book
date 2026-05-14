@@ -8,8 +8,8 @@
  *   - xil_types.h  (UINTPTR, u32)
  *   - memory_map.h (FRAME_BUFFER_BASE, FB_WIDTH, FB_HEIGHT)
  *
- * 포맷: XRGB8888 (4bytes/pixel, 최상위 바이트 무시)
- *   pixel = 0x00_RR_GG_BB
+ * 포맷: RGB888 (3bytes/pixel)
+ *   color = 0x00_RR_GG_BB
  */
 
 #ifndef OVERLAY_H
@@ -25,7 +25,7 @@
 #ifndef FB_HEIGHT
 #define FB_HEIGHT       720
 #endif
-#define FB_BPP          4                          /* bytes per pixel (XRGB8888) */
+#define FB_BPP          3                          /* bytes per pixel (RGB888)   */
 #define FB_STRIDE       (FB_WIDTH * FB_BPP)        /* 한 행의 바이트 수           */
 #define FB_SIZE         (FB_STRIDE * FB_HEIGHT)    /* 전체 Frame Buffer 바이트    */
 
@@ -56,7 +56,7 @@ void overlay_init(uint32_t fb_base);
 /**
  * overlay_draw_pixel() — 단일 픽셀 쓰기
  * @param x, y  : 픽셀 좌표 (0-based)
- * @param color : XRGB8888 색상 값
+ * @param color : 0x00RRGGBB 색상 값
  */
 void overlay_draw_pixel(int x, int y, uint32_t color);
 

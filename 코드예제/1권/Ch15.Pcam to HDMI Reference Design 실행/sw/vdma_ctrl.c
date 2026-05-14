@@ -25,6 +25,7 @@ int vdma_s2mm_init(void)
 {
     XAxiVdma_Config *cfg;
     XAxiVdma_DmaSetup setup;
+    UINTPTR frame_addrs[NUM_FRAMES];
     int status;
 
     /* 1) 드라이버 설정 로드 */
@@ -61,15 +62,15 @@ int vdma_s2mm_init(void)
 
     /* 4) 프레임 버퍼 주소 3개 등록 */
     for (u32 i = 0; i < NUM_FRAMES; i++) {
-        u32 addr = FRAME_BUF_BASE + i * FRAME_SIZE;
-        status = XAxiVdma_DmaSetBufferAddr(&vdma_inst, XAXIVDMA_WRITE, i, addr);
-        if (status != XST_SUCCESS) {
-            xil_printf("[ERROR] VDMA S2MM buf[%u] addr=0x%08X failed\r\n",
-                       (unsigned)i, (unsigned)addr);
-            return status;
-        }
+        UINTPTR addr = FRAME_BUF_BASE + i * FRAME_SIZE;
+        frame_addrs[i] = addr;
         xil_printf("[INFO] VDMA S2MM buf[%u] = 0x%08X\r\n",
                    (unsigned)i, (unsigned)addr);
+    }
+    status = XAxiVdma_DmaSetBufferAddr(&vdma_inst, XAXIVDMA_WRITE, frame_addrs);
+    if (status != XST_SUCCESS) {
+        xil_printf("[ERROR] VDMA S2MM buffer address setup failed\r\n");
+        return status;
     }
 
     /* 5) S2MM DMA 시작 */
@@ -89,6 +90,7 @@ int vdma_s2mm_init(void)
 int vdma_mm2s_init(void)
 {
     XAxiVdma_DmaSetup setup;
+    UINTPTR frame_addrs[NUM_FRAMES];
     int status;
 
     memset(&setup, 0, sizeof(setup));
@@ -110,12 +112,12 @@ int vdma_mm2s_init(void)
 
     /* S2MM과 동일한 버퍼 주소 사용 (카메라가 쓴 데이터를 디스플레이가 읽음) */
     for (u32 i = 0; i < NUM_FRAMES; i++) {
-        u32 addr = FRAME_BUF_BASE + i * FRAME_SIZE;
-        status = XAxiVdma_DmaSetBufferAddr(&vdma_inst, XAXIVDMA_READ, i, addr);
-        if (status != XST_SUCCESS) {
-            xil_printf("[ERROR] VDMA MM2S buf[%u] failed\r\n", (unsigned)i);
-            return status;
-        }
+        frame_addrs[i] = FRAME_BUF_BASE + i * FRAME_SIZE;
+    }
+    status = XAxiVdma_DmaSetBufferAddr(&vdma_inst, XAXIVDMA_READ, frame_addrs);
+    if (status != XST_SUCCESS) {
+        xil_printf("[ERROR] VDMA MM2S buffer address setup failed\r\n");
+        return status;
     }
 
     status = XAxiVdma_DmaStart(&vdma_inst, XAXIVDMA_READ);

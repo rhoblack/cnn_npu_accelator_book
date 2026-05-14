@@ -16,7 +16,7 @@
 #include "platform_init.h"
 #include "xaxidma.h"
 #include "xaxivdma.h"
-#include "xiicps.h"
+#include "xiic.h"
 #include <string.h>
 
 /* ============================================================
@@ -24,7 +24,7 @@
  * ============================================================ */
 static XAxiDma  g_axi_dma;
 static XAxiVdma g_vdma;
-static XIicPs   g_iic;
+static XIic     g_iic;
 
 /* Pcam I2C 레지스터 배열 (720P 30fps, 간략화) */
 /* 실제 구현에서는 Digilent OV5640 드라이버 파일 사용 권장 */
@@ -280,33 +280,34 @@ int init_vdma(void) {
 }
 
 /* ============================================================
- * 7. Pcam 초기화 (OV5640 I2C 설정)
+ * 7. Pcam 초기화 (OV5640 SCCB/I2C 설정)
+ *
+ * Zybo Z7의 Pcam SCL/SDA는 PS MIO가 아니라 FPGA fabric에 직접 연결된다.
+ * 따라서 Block Design에서 AXI IIC IP를 Pcam SCL/SDA 핀에 연결한 구성을
+ * 기준으로 한다. PS I2C(XIicPs)를 사용하려면 PS I2C EMIO를 PL 핀으로
+ * 라우팅하고 XDC를 별도로 맞춰야 한다.
  * ============================================================ */
 int init_pcam(void) {
-    XIicPs_Config *iic_cfg;
+    XIic_Config *iic_cfg;
     int ret;
 
     LOG_INFO("Pcam 5C (OV5640) 초기화...");
 
-    /* I2C 컨트롤러 초기화 */
-    iic_cfg = XIicPs_LookupConfig(XPAR_XIICPS_0_DEVICE_ID);
+    /* AXI IIC 컨트롤러 초기화 */
+    iic_cfg = XIic_LookupConfig(XPAR_AXI_IIC_0_DEVICE_ID);
     if (!iic_cfg) {
-        LOG_ERR("I2C 컨트롤러 설정 조회 실패");
+        LOG_ERR("AXI IIC 컨트롤러 설정 조회 실패");
         return XST_FAILURE;
     }
 
-    ret = XIicPs_CfgInitialize(&g_iic, iic_cfg, iic_cfg->BaseAddress);
+    ret = XIic_CfgInitialize(&g_iic, iic_cfg, iic_cfg->BaseAddress);
     if (ret != XST_SUCCESS) {
-        LOG_ERR("I2C 초기화 실패 (ret=%d)", ret);
+        LOG_ERR("AXI IIC 초기화 실패 (ret=%d)", ret);
         return XST_FAILURE;
     }
 
-    /* I2C 클록: 100kHz (Standard mode) */
-    ret = XIicPs_SetSClk(&g_iic, 100000);
-    if (ret != XST_SUCCESS) {
-        LOG_ERR("I2C 클록 설정 실패");
-        return XST_FAILURE;
-    }
+    XIic_SetAddress(&g_iic, XII_ADDR_TO_SEND_TYPE, 0x3C);
+    XIic_Start(&g_iic);
 
     /* OV5640 레지스터 배열 전송 */
     int reg_count = 0;
@@ -316,17 +317,19 @@ int init_pcam(void) {
         buf[1] = ov5640_720p_regs[i].addr & 0xFF;          /* 주소 하위 */
         buf[2] = ov5640_720p_regs[i].val;                  /* 데이터 */
 
-        ret = XIicPs_MasterSendPolled(&g_iic, buf, 3, 0x3C);
-        if (ret != XST_SUCCESS) {
+        ret = XIic_Send(g_iic.BaseAddress, 0x3C, buf, 3, XIIC_STOP);
+        if (ret != 3) {
             LOG_ERR("OV5640 레지스터 쓰기 실패 (addr=0x%04X)",
                     ov5640_720p_regs[i].addr);
+            XIic_Stop(&g_iic);
             return XST_FAILURE;
         }
         /* I2C 안정화 대기 */
-        while (XIicPs_BusIsBusy(&g_iic));
+        while (XIic_IsIicBusy(&g_iic));
         reg_count++;
     }
 
+    XIic_Stop(&g_iic);
     LOG_OK("Pcam 초기화 완료 (%d 레지스터 설정)", reg_count);
     return XST_SUCCESS;
 }

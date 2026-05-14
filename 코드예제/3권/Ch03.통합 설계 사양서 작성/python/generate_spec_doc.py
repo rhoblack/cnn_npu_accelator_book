@@ -184,7 +184,7 @@ def gen_memory_map() -> str:
         f"| 0x1000_0000 ~ 0x103F_FFFF | Frame Buffer 0 | 4 MB | VDMA S2MM (쓰기) |",
         f"| 0x1040_0000 ~ 0x107F_FFFF | Frame Buffer 1 | 4 MB | VDMA S2MM (쓰기) |",
         f"| 0x1080_0000 ~ 0x10BF_FFFF | Frame Buffer 2 | 4 MB | VDMA MM2S (읽기) |",
-        f"| 0x10C0_0000 ~ 0x1FFF_FFFF | 미사용 | ~243 MB | 향후 확장용 |",
+        f"| 0x10C0_0000 ~ 0x3FFF_FFFF | 미사용 | ~755 MB | 향후 확장용 |",
         f"| 0x2000_0000 ~ 0x200F_FFFF | CNN Input Buffer | 1 MB | PS 쓰기, DMA 읽기 |",
         f"| 0x2100_0000 ~ 0x210F_FFFF | CNN Weight Buffer | 1 MB | DMA 읽기 (선택적) |",
         f"| 0x2200_0000 ~ 0x220F_FFFF | CNN Output Buffer | 1 MB | DMA 쓰기, PS 읽기 |",

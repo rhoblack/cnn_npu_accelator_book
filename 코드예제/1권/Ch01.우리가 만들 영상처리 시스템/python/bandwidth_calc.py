@@ -23,7 +23,7 @@ def calc_video_bandwidth(width: int, height: int, fps: int,
     gbps               = bytes_per_second * 8 / 1e9     # Gbps
 
     # DDR3L 이론 대역폭: 533MHz × 2(DDR) × 4byte(32-bit bus)
-    ddr3_peak_mbps     = 533 * 2 * 4 * 1000            # KB/s → MB/s
+    ddr3_peak_mbps     = 533 * 2 * 4                   # MB/s
     ddr3_effective_mbps= ddr3_peak_mbps * 0.70          # 실효 70% 가정
 
     # VDMA는 Write + Read 두 채널 → 2배

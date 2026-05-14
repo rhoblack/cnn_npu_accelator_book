@@ -7,7 +7,7 @@
  * 컴파일러 옵션: -O2 -Wall
  *
  * 참고:
- *   - Frame Buffer 포맷: XRGB8888 (4바이트/픽셀)
+ *   - Frame Buffer 포맷: RGB888 (3바이트/픽셀)
  *   - ARM Cortex-A9 캐시 활성화 상태를 가정
  *   - overlay_flush() 호출 없이는 VDMA에서 변경 내용 보이지 않음
  */
@@ -17,7 +17,7 @@
 #include <string.h>
 
 /* ── 내부 상태 변수 ──────────────────────────────────────── */
-static volatile uint32_t *g_fb = NULL;   /* Frame Buffer 포인터 */
+static volatile uint8_t  *g_fb = NULL;   /* RGB888 Frame Buffer 포인터 */
 static uint32_t           g_fb_base = 0; /* 베이스 주소 (Cache Flush에 사용) */
 
 /* ── 내부 유틸 매크로 ────────────────────────────────────── */
@@ -30,6 +30,14 @@ static uint32_t           g_fb_base = 0; /* 베이스 주소 (Cache Flush에 사
 #define CLIP(v, lo, hi) \
     ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
+static inline void fb_write_rgb888(int x, int y, uint32_t color)
+{
+    volatile uint8_t *p = g_fb + (y * FB_STRIDE) + (x * FB_BPP);
+    p[0] = (uint8_t)((color >> 16) & 0xFFu);  /* R */
+    p[1] = (uint8_t)((color >> 8)  & 0xFFu);  /* G */
+    p[2] = (uint8_t)( color        & 0xFFu);  /* B */
+}
+
 /* ── 구현 ────────────────────────────────────────────────── */
 
 /**
@@ -38,7 +46,7 @@ static uint32_t           g_fb_base = 0; /* 베이스 주소 (Cache Flush에 사
 void overlay_init(uint32_t fb_base)
 {
     g_fb_base = fb_base;
-    g_fb      = (volatile uint32_t *)fb_base;
+    g_fb      = (volatile uint8_t *)fb_base;
 }
 
 /**
@@ -48,7 +56,7 @@ void overlay_init(uint32_t fb_base)
 void overlay_draw_pixel(int x, int y, uint32_t color)
 {
     if (!IN_BOUNDS(x, y)) return;
-    g_fb[y * FB_WIDTH + x] = color;
+    fb_write_rgb888(x, y, color);
 }
 
 /**
@@ -67,7 +75,7 @@ void overlay_draw_hline(int x0, int x1, int y, uint32_t color, int thick)
         int cy = y + t;
         if (cy < 0 || cy >= FB_HEIGHT) continue;
         for (int x = x0; x <= x1; x++) {
-            g_fb[cy * FB_WIDTH + x] = color;
+            fb_write_rgb888(x, cy, color);
         }
     }
 }
@@ -88,7 +96,7 @@ void overlay_draw_vline(int x, int y0, int y1, uint32_t color, int thick)
         int cx = x + t;
         if (cx < 0 || cx >= FB_WIDTH) continue;
         for (int y = y0; y <= y1; y++) {
-            g_fb[y * FB_WIDTH + cx] = color;
+            fb_write_rgb888(cx, y, color);
         }
     }
 }
@@ -131,7 +139,7 @@ void overlay_fill_rect(int x, int y, int w, int h, uint32_t color)
 
     for (int cy = y_st; cy < y_end; cy++) {
         for (int cx = x_st; cx < x_end; cx++) {
-            g_fb[cy * FB_WIDTH + cx] = color;
+            fb_write_rgb888(cx, cy, color);
         }
     }
 }
@@ -158,8 +166,9 @@ void overlay_flush(void)
  * overlay_flush_region() — 특정 사각형 영역만 Cache Flush
  * 전체 Flush보다 빠르나, 영역 경계를 캐시 라인(32바이트) 크기로 정렬해야 함
  *
- * 주의: ARM Cortex-A9 캐시 라인 = 32바이트 (8픽셀 × 4바이트)
- *       x 좌표를 8의 배수로 정렬하면 성능 최적화
+ * 주의: ARM Cortex-A9 캐시 라인 = 32바이트이다.
+ *       RGB888은 픽셀 경계와 캐시 라인 경계가 항상 일치하지 않으므로,
+ *       성능이 중요하면 row_addr/row_len을 32바이트 단위로 확장한다.
  */
 void overlay_flush_region(int x, int y, int w, int h)
 {
@@ -187,7 +196,7 @@ void debug_fill_stripes(void)
     for (int y = 0; y < FB_HEIGHT; y++) {
         uint32_t c = colors[(y / 60) % 6];
         for (int x = 0; x < FB_WIDTH; x++) {
-            g_fb[y * FB_WIDTH + x] = c;
+            fb_write_rgb888(x, y, c);
         }
     }
     overlay_flush();
@@ -198,8 +207,10 @@ void debug_fill_stripes(void)
  */
 void debug_fill_solid(uint32_t color)
 {
-    for (int i = 0; i < FB_WIDTH * FB_HEIGHT; i++) {
-        g_fb[i] = color;
+    for (int y = 0; y < FB_HEIGHT; y++) {
+        for (int x = 0; x < FB_WIDTH; x++) {
+            fb_write_rgb888(x, y, color);
+        }
     }
     overlay_flush();
 }

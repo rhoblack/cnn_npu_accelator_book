@@ -88,11 +88,13 @@ static u32      g_frame_count    = 0;
 
 static void timer_init(void) {
     Xil_Out32(TTC0_BASEADDR + TTC_CLK_CTRL, 0x00); /* 분주 없음 */
-    Xil_Out32(TTC0_BASEADDR + TTC_CNT_CTRL, 0x01); /* 시작 */
+    Xil_Out32(TTC0_BASEADDR + TTC_CNT_CTRL, 0x10); /* reset */
+    Xil_Out32(TTC0_BASEADDR + TTC_CNT_CTRL, 0x00); /* DIS=0, count-up 시작 */
 }
 
 static u32 get_timer_us(void) {
-    /* TTC count → us (CPU_1x = 111 MHz 가정, 1 tick ≈ 9 ns) */
+    /* TTC는 16-bit counter이므로 약 0.59ms마다 wrap된다.
+     * 긴 구간/FPS 측정은 Global Timer 또는 prescaler 사용을 권장한다. */
     return Xil_In32(TTC0_BASEADDR + TTC_CNT_VAL) / 111;
 }
 

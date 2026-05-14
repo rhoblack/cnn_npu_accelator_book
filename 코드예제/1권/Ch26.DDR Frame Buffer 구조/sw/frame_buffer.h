@@ -7,7 +7,7 @@
  *   Vitis 프로젝트 src/ 에 복사하여 #include "frame_buffer.h" 로 사용
  *   해상도/픽셀포맷 변경 시 아래 파라미터만 수정하면 된다.
  *
- * 메모리 맵 (Zybo Z7-20, DDR3L 512MB):
+ * 메모리 맵 (Zybo Z7-20, DDR3L 1GiB):
  *   0x0000_0000 ~ 0x0FFF_FFFF : PS 코드/데이터/스택 (Linker Script 기준)
  *   0x1000_0000                : Frame Buffer 0 (S2MM Write)
  *   0x1030_0000                : Frame Buffer 1 (MM2S Read)
@@ -96,7 +96,7 @@ static const uint32_t FB_ADDRS[FB_NUM_FRAMES] = {
  * Zybo Z7-20 DDR3L 물리 주소 범위
  * --------------------------------------------------------------- */
 #define DDR_BASE_ADDR         0x00000000UL
-#define DDR_END_ADDR          0x1FFFFFFFUL   /* 512 MB */
+#define DDR_END_ADDR          0x3FFFFFFFUL   /* 1 GiB */
 
 /* AXI 버스 정렬 요건: 16 bytes (128-bit 버스 기준) */
 #define AXI_BUS_ALIGN         16UL

@@ -190,18 +190,18 @@ static int preprocess_frame(void) {
  * CNN 추론 (Level 2와 동일 로직)
  * ------------------------------------------------------- */
 static int run_cnn(void) {
-    /* DMA MM2S */
+    /* S2MM을 먼저 준비해야 CNN 출력 스트림을 놓치지 않는다. */
+    Xil_DCacheInvalidateRange(CNN_OUTPUT_BASE, 10 * 4);
+    XAxiDma_SimpleTransfer(&AxiDma, CNN_OUTPUT_BASE, 10 * 4,
+                            XAXIDMA_DEVICE_TO_DMA);
+
+    /* MM2S 입력 전송 준비 */
     Xil_DCacheFlushRange(CNN_INPUT_BASE, 784);
     XAxiDma_SimpleTransfer(&AxiDma, CNN_INPUT_BASE, 784,
                             XAXIDMA_DMA_TO_DEVICE);
 
     /* CNN START */
     Xil_Out32(REG_CNN_CTRL, CNN_CTRL_START);
-
-    /* DMA S2MM */
-    Xil_DCacheInvalidateRange(CNN_OUTPUT_BASE, 10 * 4);
-    XAxiDma_SimpleTransfer(&AxiDma, CNN_OUTPUT_BASE, 10 * 4,
-                            XAXIDMA_DEVICE_TO_DMA);
 
     /* 완료 폴링 */
     u32 timeout = 5000000;
