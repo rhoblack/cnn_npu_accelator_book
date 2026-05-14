@@ -1,0 +1,17 @@
+# CNN NPU 가속기 교재 Python 환경
+# 테스트 완료 버전 (2026-05-14 기준)
+# Python 3.10 기준
+#
+# 설치 방법:
+#   conda create -n cnn_npu python=3.10 -y
+#   conda activate cnn_npu
+#   pip install -r requirements.txt
+
+numpy==1.26.4
+torch==2.1.2
+torchvision==0.16.2
+matplotlib==3.8.4
+scipy==1.13.0
+jupyter==1.0.0
+notebook==7.1.2
+ipykernel==6.29.3

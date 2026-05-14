@@ -1,0 +1,30 @@
+# Vivado 중간 산출물
+.Xil/
+*.jou
+*.log
+*.str
+*.backup.*
+*.bak
+
+# 합성/구현 실행 디렉터리 (수 GB)
+*.runs/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+*.gen/
+
+# 비트스트림과 디버그 프로브 (재생성 가능, 크기 큼)
+*.bit
+*.bin
+*.ltx
+*.mmi
+
+# Vitis 빌드 결과
+**/Debug/
+**/Release/
+**/.metadata/
+
+# OS 잡파일
+Thumbs.db
+.DS_Store
